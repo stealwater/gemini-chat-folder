@@ -69,7 +69,7 @@ function App() {
       </div>
 
       <div className="footer">
-        Gemini Chat Folders v0.1.0
+        {t.title} v{browser.runtime.getManifest().version}
       </div>
     </div>
   );
