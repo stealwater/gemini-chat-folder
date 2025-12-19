@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="geminiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4facfe;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Folder Back -->
+  <path d="M10 24 C10 18.5 14.5 14 20 14 H48 L60 26 H108 C113.5 26 118 30.5 118 36 V104 C118 109.5 113.5 114 108 114 H20 C14.5 114 10 109.5 10 104 Z" fill="url(#geminiGrad)" opacity="0.8"/>
+  
+  <!-- Folder Front/Flap (Slightly lighter or different shade) -->
+  <path d="M10 40 H118 V104 C118 109.5 113.5 114 108 114 H20 C14.5 114 10 109.5 10 104 Z" fill="url(#geminiGrad)"/>
+
+  <!-- Gemini Sparkle (Star) -->
+  <path fill="white" d="M64 45 C64 45 68 60 84 64 C68 68 64 83 64 83 C64 83 60 68 44 64 C60 60 64 45 64 45 Z" />
+  
+  <!-- Smaller spark 1 -->
+  <path fill="white" d="M96 35 C96 35 98 40 104 42 C98 44 96 49 96 49 C96 49 94 44 88 42 C94 40 96 35 96 35 Z" opacity="0.8"/>
+  
+</svg>

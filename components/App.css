@@ -1,0 +1,390 @@
+.gemini-chat-folders-root {
+    margin-top: 10px;
+    padding: 0;
+    /* User request: "Gemini original text style" - explicit font stack is safest */
+    font-family: "Google Sans", "Helvetica Neue", sans-serif;
+    color: inherit;
+    margin-bottom: 20px;
+    transition: margin 0.2s;
+    /* Only animate margin, height changes should be instant */
+    font-size: 13px;
+    /* Slightly smaller for IDE feel */
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.resize-handle {
+    position: absolute;
+    top: -8px;
+    left: 0;
+    right: 0;
+    height: 8px;
+    cursor: ns-resize;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.resize-handle:hover,
+.resize-handle.resizing {
+    opacity: 1;
+}
+
+.resize-handle::after {
+    content: "";
+    width: 40px;
+    height: 4px;
+    background-color: rgba(135, 135, 135, 0.4);
+    border-radius: 2px;
+}
+
+.folder-list {
+    overflow-y: auto;
+    flex: 1;
+}
+
+/* Scrollbar Track - Transparent */
+.folder-list::-webkit-scrollbar {
+    width: 6px;
+    background: transparent;
+}
+
+/* Scrollbar Thumb - Pill shape */
+.folder-list::-webkit-scrollbar-thumb {
+    background-color: rgba(135, 135, 135, 0.4);
+    /* Subtle gray */
+    border-radius: 4px;
+    border: 1px solid transparent;
+    /* Padding effect */
+    background-clip: content-box;
+}
+
+/* Hover state */
+.folder-list::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(135, 135, 135, 0.6);
+}
+
+.gemini-chat-folders-root.collapsed {
+    margin-bottom: 2px;
+    height: auto !important;
+    /* Force auto height when collapsed */
+}
+
+.gemini-chat-folders-root.narrow-mode {
+    display: none !important;
+}
+
+.folder-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    /* Match typical sidebar item padding */
+    cursor: pointer;
+    border-radius: 24px;
+    /* Standard pill shape hover */
+    transition: background-color 0.1s;
+    user-select: none;
+    color: inherit;
+    margin-bottom: 4px;
+}
+
+/* Removed narrow-mode styles as we now hide component entirely via React */
+.folder-header-row:hover {
+    background-color: rgba(135, 135, 135, 0.1);
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    opacity: 0.9;
+}
+
+.header-main-icon {
+    opacity: 0.8;
+}
+
+.header-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+    /* Reset uppercase */
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.header-chevron {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s;
+    opacity: 0.6;
+}
+
+.header-chevron.collapsed {
+    transform: rotate(-90deg);
+    /* Point left/up when collapsed? Standard is usually Point Right if collapsed, Down if open. Let's assume Down is open (0), Right is collapsed (-90) or similar. */
+    /* If 0 is down (standard chevron down icon), then -90 is right. */
+}
+
+.add-folder-btn {
+    background: transparent;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+    opacity: 0;
+    /* Hide by default until hover */
+}
+
+.folder-header-row:hover .add-folder-btn {
+    opacity: 0.7;
+}
+
+.add-folder-btn:hover {
+    background: rgba(135, 135, 135, 0.2);
+    opacity: 1 !important;
+}
+
+/* Remove old header styles if they exist below, or just replace them */
+.folder-container {
+    margin-bottom: 0;
+    /* Compact */
+}
+
+.folder-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 8px 4px 8px;
+    /* Compact padding */
+    background: transparent;
+    border-radius: 0;
+    /* No pills */
+    cursor: pointer;
+    transition: background-color 0.1s;
+    user-select: none;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    border-left: 2px solid transparent;
+    /* Selection indicator placeholder */
+}
+
+/* Use opacity-based hover to work on both dark/light backgrounds without hardcoded colors */
+.folder-item:hover {
+    background-color: rgba(135, 135, 135, 0.1);
+}
+
+.folder-item[data-drag-over="true"] {
+    background-color: rgba(168, 199, 250, 0.15);
+    border: 1px dashed currentColor;
+}
+
+.folder-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    /* Tighter gap */
+    font-size: 13px;
+    color: inherit;
+    font-weight: 400;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.folder-arrow {
+    font-size: 10px;
+    opacity: 0.8;
+    transition: transform 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    /* Use a unicode triangle or chevron in App.tsx */
+}
+
+.folder-arrow.open {
+    transform: rotate(90deg);
+}
+
+.folder-icon {
+    font-size: 14px;
+    /* Smaller icon */
+    opacity: 0.9;
+    display: none;
+    /* Hide emoji icon for cleaner tree view if desired, or keep small */
+}
+
+/* Let's show the folder icon but keep it subtle */
+.folder-name .folder-icon {
+    display: inline-block;
+    margin-right: 2px;
+}
+
+.count {
+    font-size: 11px;
+    opacity: 0.5;
+    margin-left: 4px;
+}
+
+.folder-contents {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    /* No gap between items */
+    position: relative;
+    margin-left: 15px;
+    /* Indent for children */
+    padding-left: 1px;
+    border-left: 1px solid rgba(128, 128, 128, 0.2);
+    /* Guideline */
+}
+
+.folder-chat-item {
+    display: flex;
+    align-items: center;
+    padding: 3px 8px 3px 12px;
+    /* Indented content */
+    gap: 8px;
+    font-size: 13px;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 0;
+    transition: background-color 0.1s;
+    overflow: hidden;
+    height: 26px;
+    /* Compact height */
+    opacity: 0.8;
+    font-weight: 400;
+}
+
+.folder-chat-item:hover {
+    background-color: rgba(135, 135, 135, 0.1);
+    opacity: 1;
+}
+
+.chat-icon {
+    font-size: 14px;
+    opacity: 0.7;
+    display: none;
+}
+
+.folder-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.delete-btn {
+    background: transparent;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 2px;
+    border-radius: 2px;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.folder-item:hover .delete-btn {
+    opacity: 0.5;
+}
+
+/* For delete, maybe keep red but ensure it's visible? */
+.delete-btn:hover {
+    color: #ef5350;
+    background: rgba(239, 83, 80, 0.15);
+    opacity: 1 !important;
+}
+
+.chat-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    overflow: hidden;
+}
+
+.remove-chat-btn {
+    background: transparent;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 0;
+    border-radius: 2px;
+    opacity: 0;
+    transition: opacity 0.2s, background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+}
+
+.folder-chat-item:hover .remove-chat-btn {
+    opacity: 0.5;
+}
+
+.remove-chat-btn:hover {
+    background: rgba(135, 135, 135, 0.2);
+    opacity: 1 !important;
+}
+
+.chat-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.empty-folder {
+    font-size: 11px;
+    padding: 4px 0 4px 12px;
+    font-style: italic;
+    opacity: 0.5;
+    color: inherit;
+}
+
+.new-folder-input input {
+    width: calc(100% - 24px);
+    margin: 4px 8px;
+    padding: 4px 8px;
+    border-radius: 2px;
+    /* Square input */
+    border: 1px solid rgba(128, 128, 128, 0.3);
+    background: rgba(0, 0, 0, 0.1);
+    color: inherit;
+    outline: none;
+    font-size: 13px;
+    opacity: 0.9;
+}
+
+.empty-state {
+    padding: 20px 10px;
+    text-align: center;
+    font-size: 13px;
+    color: inherit;
+    opacity: 0.6;
+    font-style: italic;
+}
