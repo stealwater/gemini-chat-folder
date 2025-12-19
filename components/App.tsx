@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Folder, getFolders, createFolder, addChatToFolder, deleteFolder, removeChatFromFolder, getSettings, Settings } from '../utils/storage';
 import { findChatElement, makeChatsDraggable } from '../utils/dom';
 import './App.css';
@@ -12,7 +12,10 @@ const translations = {
         emptyFolder: '無對話',
         deleteConfirm: '確定要刪除此資料夾嗎？',
         removeTitle: '從資料夾移除',
-        deleteTitle: '刪除資料夾'
+        deleteTitle: '刪除資料夾',
+        sortTitle: '排序 (A-Z / Z-A)',
+        autoRevealTitle: '顯示當前對話',
+        collapseAllTitle: '折疊所有資料夾'
     },
     'en': {
         header: 'Folders',
@@ -22,7 +25,10 @@ const translations = {
         emptyFolder: 'No chats',
         deleteConfirm: 'Delete this folder?',
         removeTitle: 'Remove from folder',
-        deleteTitle: 'Delete Folder'
+        deleteTitle: 'Delete Folder',
+        sortTitle: 'Sort (A-Z / Z-A)',
+        autoRevealTitle: 'Auto Reveal Current Chat',
+        collapseAllTitle: 'Collapse All'
     }
 };
 
@@ -32,6 +38,8 @@ const App: React.FC = () => {
     const [newFolderName, setNewFolderName] = useState('');
     const [isCreating, setIsCreating] = useState(false);
     const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
+    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+    const [expandedFolderId, setExpandedFolderId] = useState<string | null>(null);
 
     useEffect(() => {
         // Initial load
@@ -72,8 +80,6 @@ const App: React.FC = () => {
         setNewFolderName('');
         setIsCreating(false);
     };
-
-    const [expandedFolderId, setExpandedFolderId] = useState<string | null>(null);
 
     const handleDrop = async (e: React.DragEvent, folderId: string) => {
         e.preventDefault();
@@ -145,6 +151,57 @@ const App: React.FC = () => {
         e.stopPropagation();
         await removeChatFromFolder(folderId, chatId);
     };
+
+    // --- Toolbar Actions ---
+
+    // 1. Sort
+    const toggleSort = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
+    };
+
+    const sortedFolders = useMemo(() => {
+        return [...folders].sort((a, b) => {
+            const nameA = a.name.toLowerCase();
+            const nameB = b.name.toLowerCase();
+            return sortOrder === 'asc'
+                ? nameA.localeCompare(nameB)
+                : nameB.localeCompare(nameA);
+        });
+    }, [folders, sortOrder]);
+
+    // 2. Auto Reveal
+    const handleAutoReveal = (e: React.MouseEvent) => {
+        e.stopPropagation();
+
+        // Try to get ID from URL
+        const path = window.location.pathname;
+        const match = path.match(/\/app\/([a-fA-F0-9]{16})/);
+        const currentChatId = match ? match[1] : null;
+
+        if (!currentChatId) {
+            // alert('Could not detect current chat ID from URL.');
+            return;
+        }
+
+        const folder = folders.find(f => f.chats.some(c => c.id === currentChatId));
+        if (folder) {
+            setExpandedFolderId(folder.id);
+            // Wait for expansion animation/render
+            setTimeout(() => {
+                const el = document.getElementById(`folder-${folder.id}`);
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+        }
+    };
+
+    // 3. Collapse All
+    const handleCollapseAll = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setExpandedFolderId(null);
+    };
+
+    // --- App Layout Logic ---
 
     const [isAppCollapsed, setIsAppCollapsed] = useState(false);
     const [isNarrow, setIsNarrow] = useState(false);
@@ -224,23 +281,75 @@ const App: React.FC = () => {
 
             <div className="folder-header-row" onClick={() => setIsAppCollapsed(!isAppCollapsed)}>
                 <div className="header-left">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" className="header-main-icon">
-                        <path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z" />
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="header-main-icon">
+                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
                     </svg>
                     <span className="header-label">{t.header}</span>
                 </div>
 
                 <div className="header-right">
+                    {/* 1. New Folder */}
                     <button
                         className="add-folder-btn"
                         onClick={(e) => { e.stopPropagation(); setIsCreating(!isCreating); }}
                         title={t.newFolderTitle}
                     >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                        {/* Folder with Plus */}
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                            <line x1="12" y1="11" x2="12" y2="17"></line>
+                            <line x1="9" y1="14" x2="15" y2="14"></line>
                         </svg>
                     </button>
 
+                    {/* 2. Sort */}
+                    <button
+                        className="add-folder-btn"
+                        onClick={toggleSort}
+                        title={t.sortTitle}
+                    >
+                        {/* Sort Icon (Asc/Desc) */}
+                        {sortOrder === 'asc' ? (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M11 5h10M11 9h7M11 13h4" />
+                                <path d="M3 17l3 3 3-3M6 18V4" />
+                            </svg>
+                        ) : (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M11 5h4M11 9h7M11 13h10" />
+                                <path d="M3 7l3-3 3 3M6 6v14" />
+                            </svg>
+                        )}
+                    </button>
+
+                    {/* 3. Auto Reveal */}
+                    <button
+                        className="add-folder-btn"
+                        onClick={handleAutoReveal}
+                        title={t.autoRevealTitle}
+                    >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="2" y="7" width="20" height="10" rx="2" ry="2"></rect>
+                            <line x1="12" y1="22" x2="12" y2="17"></line>
+                            <line x1="12" y1="7" x2="12" y2="2"></line>
+                            <line x1="2" y1="7" x2="22" y2="7"></line>
+                            <line x1="2" y1="17" x2="22" y2="17"></line>
+                        </svg>
+                    </button>
+
+                    {/* 4. Collapse All */}
+                    <button
+                        className="add-folder-btn"
+                        onClick={handleCollapseAll}
+                        title={t.collapseAllTitle}
+                    >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="5 5 12 10 19 5"></polyline>
+                            <polyline points="5 19 12 14 19 19"></polyline>
+                        </svg>
+                    </button>
+
+                    {/* Main Collapse Chevron */}
                     <span className={`header-chevron ${isAppCollapsed ? 'collapsed' : ''}`}>
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z" />
@@ -266,8 +375,8 @@ const App: React.FC = () => {
                     )}
 
                     <div className="folder-list">
-                        {folders.map(folder => (
-                            <div key={folder.id} className="folder-container">
+                        {sortedFolders.map(folder => (
+                            <div key={folder.id} id={`folder-${folder.id}`} className="folder-container">
                                 <div
                                     className="folder-item"
                                     data-drag-over={dragOverFolderId === folder.id}
@@ -329,7 +438,7 @@ const App: React.FC = () => {
                                 )}
                             </div>
                         ))}
-                        {folders.length === 0 && !isCreating && (
+                        {sortedFolders.length === 0 && !isCreating && (
                             <div className="empty-state">
                                 {t.emptyState}
                             </div>
